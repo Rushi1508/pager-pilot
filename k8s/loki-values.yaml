@@ -1,0 +1,7 @@
+﻿loki:
+  isDefault: false
+  persistence: {enabled: false}
+  resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 300Mi}}
+promtail:
+  resources: {requests: {cpu: 20m, memory: 48Mi}, limits: {memory: 96Mi}}
+grafana: {enabled: false}

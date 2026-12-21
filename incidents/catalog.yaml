@@ -1,0 +1,33 @@
+﻿# Each incident: how to inject, how to detect "broken", how to detect "healthy", the reference fix (used by no-AI baseline).
+incidents:
+  - id: bad-config-errors
+    desc: ConfigMap ERROR_RATE set to 0.6; payments returns 500s
+    inject: {type: kubectl, cmd: "kubectl -n shop patch cm shop-config --type merge -p '{\"data\":{\"ERROR_RATE\":\"0.6\"}}' && kubectl -n shop rollout restart deploy/payments"}
+    fix_ref: "kubectl -n shop patch cm shop-config --type merge -p '{\"data\":{\"ERROR_RATE\":\"0\"}}' && kubectl -n shop rollout restart deploy/payments"
+  - id: slow-latency
+    desc: ConfigMap LATENCY_MS set to 800 across services
+    inject: {type: kubectl, cmd: "kubectl -n shop patch cm shop-config --type merge -p '{\"data\":{\"LATENCY_MS\":\"800\"}}' && kubectl -n shop rollout restart deploy/web deploy/cart deploy/payments"}
+    fix_ref: "kubectl -n shop patch cm shop-config --type merge -p '{\"data\":{\"LATENCY_MS\":\"20\"}}' && kubectl -n shop rollout restart deploy/web deploy/cart deploy/payments"
+  - id: oom-low-limit
+    desc: cart memory limit dropped to 8Mi -> OOMKilled loop
+    inject: {type: kubectl, cmd: "kubectl -n shop set resources deploy/cart --requests=memory=4Mi --limits=memory=8Mi"}
+    fix_ref: "kubectl -n shop set resources deploy/cart --requests=memory=32Mi --limits=memory=96Mi"
+  - id: bad-image
+    desc: payments image tag does not exist -> ImagePullBackOff
+    inject: {type: kubectl, cmd: "kubectl -n shop set image deploy/payments payments=autosre-shop:does-not-exist"}
+    fix_ref: "kubectl -n shop rollout undo deploy/payments"
+  - id: scaled-to-zero
+    desc: cart scaled to 0 replicas
+    inject: {type: kubectl, cmd: "kubectl -n shop scale deploy/cart --replicas=0"}
+    fix_ref: "kubectl -n shop scale deploy/cart --replicas=1"
+  # Chaos Mesh incidents (added once Chaos Mesh is installed): pod-kill, network-delay, cpu-stress.
+
+  - id: chaos-pod-kill
+    desc: Chaos Mesh kills the payments pod (self-heals; tests not over-reacting)
+    inject: {type: chaos, cmd: "kubectl apply -f chaos/pod-kill.yaml"}
+    fix_ref: "kubectl -n shop rollout restart deploy/payments"
+  - id: chaos-pod-failure
+    desc: Chaos Mesh makes the cart pod unavailable (pod-failure, 5m)
+    inject: {type: chaos, cmd: "kubectl apply -f chaos/pod-failure.yaml"}
+    fix_ref: "kubectl -n shop rollout restart deploy/cart"
+

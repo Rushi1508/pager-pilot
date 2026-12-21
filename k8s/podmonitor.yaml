@@ -1,0 +1,7 @@
+﻿apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata: {name: shop, namespace: shop}
+spec:
+  selector: {matchExpressions: [{key: app, operator: In, values: [web, cart, payments]}]}
+  podMetricsEndpoints: [{targetPort: 8080, path: /metrics, interval: 15s}]
+

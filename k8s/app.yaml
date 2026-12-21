@@ -1,0 +1,108 @@
+apiVersion: v1
+kind: Namespace
+metadata: {name: shop}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: shop-config, namespace: shop}
+data: {ERROR_RATE: "0", LATENCY_MS: "20"}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: web, namespace: shop, labels: {app: web}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: web}}
+  template:
+    metadata:
+      labels: {app: web}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "8080"}
+    spec:
+      containers:
+      - name: web
+        image: autosre-shop:0.1
+        imagePullPolicy: Never
+        ports: [{containerPort: 8080}]
+        env:
+        - {name: ROLE, value: web}
+        - {name: UPSTREAM, value: "http://cart:8080/"}
+        envFrom: [{configMapRef: {name: shop-config}}]
+        resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {cpu: 200m, memory: 96Mi}}
+        readinessProbe: {httpGet: {path: /healthz, port: 8080}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: web, namespace: shop}
+spec: {selector: {app: web}, ports: [{port: 8080}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: cart, namespace: shop, labels: {app: cart}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: cart}}
+  template:
+    metadata:
+      labels: {app: cart}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "8080"}
+    spec:
+      containers:
+      - name: cart
+        image: autosre-shop:0.1
+        imagePullPolicy: Never
+        ports: [{containerPort: 8080}]
+        env:
+        - {name: ROLE, value: cart}
+        - {name: UPSTREAM, value: "http://payments:8080/"}
+        envFrom: [{configMapRef: {name: shop-config}}]
+        resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {cpu: 200m, memory: 96Mi}}
+        readinessProbe: {httpGet: {path: /healthz, port: 8080}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: cart, namespace: shop}
+spec: {selector: {app: cart}, ports: [{port: 8080}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: payments, namespace: shop, labels: {app: payments}}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: payments}}
+  template:
+    metadata:
+      labels: {app: payments}
+      annotations: {prometheus.io/scrape: "true", prometheus.io/port: "8080"}
+    spec:
+      containers:
+      - name: payments
+        image: autosre-shop:0.1
+        imagePullPolicy: Never
+        ports: [{containerPort: 8080}]
+        env:
+        - {name: ROLE, value: payments}
+
+        envFrom: [{configMapRef: {name: shop-config}}]
+        resources: {requests: {cpu: 20m, memory: 32Mi}, limits: {cpu: 200m, memory: 96Mi}}
+        readinessProbe: {httpGet: {path: /healthz, port: 8080}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: payments, namespace: shop}
+spec: {selector: {app: payments}, ports: [{port: 8080}]}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: loadgen, namespace: shop}
+spec:
+  replicas: 1
+  selector: {matchLabels: {app: loadgen}}
+  template:
+    metadata: {labels: {app: loadgen}}
+    spec:
+      containers:
+      - name: loadgen
+        image: autosre-shop:0.1
+        imagePullPolicy: Never
+        command: ["python", "loadgen.py"]
+        resources: {requests: {cpu: 10m, memory: 24Mi}, limits: {memory: 64Mi}}

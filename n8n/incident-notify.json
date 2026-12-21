@@ -1,0 +1,14 @@
+{
+  "id": "autosre1",
+  "name": "AutoSRE incident notify",
+  "active": true,
+  "nodes": [
+    {"id": "n1", "name": "Webhook", "type": "n8n-nodes-base.webhook", "typeVersion": 1, "position": [0, 0],
+     "webhookId": "autosre-incident",
+     "parameters": {"httpMethod": "POST", "path": "autosre-incident", "responseMode": "onReceived", "options": {}}},
+    {"id": "n2", "name": "Format", "type": "n8n-nodes-base.set", "typeVersion": 1, "position": [260, 0],
+     "parameters": {"values": {"string": [{"name": "message", "value": "=AutoSRE: {{$json.body.incident}} -> {{$json.body.status}} in {{$json.body.mttr_s}}s ({{$json.body.action}})"}]}, "options": {}}}
+  ],
+  "connections": {"Webhook": {"main": [[{"node": "Format", "type": "main", "index": 0}]]}},
+  "settings": {}
+}

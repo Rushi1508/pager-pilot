@@ -1,0 +1,16 @@
+﻿alertmanager: {enabled: false}
+grafana:
+  adminPassword: autosre
+  resources: {requests: {cpu: 50m, memory: 256Mi}, limits: {memory: 512Mi}}
+prometheus:
+  prometheusSpec:
+    retention: 6h
+    podMonitorSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    resources: {requests: {cpu: 100m, memory: 400Mi}, limits: {memory: 800Mi}}
+kubeEtcd: {enabled: false}
+kubeScheduler: {enabled: false}
+kubeControllerManager: {enabled: false}
+kubeProxy: {enabled: false}
+
+

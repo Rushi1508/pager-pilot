@@ -1,0 +1,4 @@
+apiVersion: chaos-mesh.org/v1alpha1
+kind: PodChaos
+metadata: {name: kill-payments, namespace: shop}
+spec: {action: pod-kill, mode: one, gracePeriod: 0, selector: {namespaces: [shop], labelSelectors: {app: payments}}}

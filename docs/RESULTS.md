@@ -1,0 +1,86 @@
+# Results (eval round 1, agent v3, qwen3:4b CPU, 7 incidents x 5 repeats)
+
+| Fixer | Runs | Fix success | Mean MTTR |
+|---|---|---|---|
+| baseline (scripted reference fix, oracle) | 35 | 100% | 36 s |
+| agent v3 (LangGraph + qwen3:4b) | 35 | 89% (31/35) | 163 s |
+
+Per incident (agent): bad-config 100%, scaled-to-zero 100%, slow-latency 100%, chaos-pod-kill 100% (correctly does nothing), bad-image 80%, chaos-pod-failure 80%, oom-low-limit 60%.
+
+Notes
+- The baseline is an oracle that already knows each incident's fix, so it is an upper bound, not a naive tool. The agent's MTTR is dominated by a deliberate 40 s settle window + CPU LLM inference (~60-100 s/call) + verification.
+- Failures: model picked `restart_deployment` instead of `rollback`/`set_memory_limit`; a restart creates a new revision with the same bad image, which made a later naive rollback a no-op.
+- v3.1 (not yet evaluated): rollback skips same-image revisions; OOMKilled symptom flag with explicit fix hint.
+- MTTR measured as inject -> health stable for 20 s (pods rolled out, 5xx < 5%, web p95 < 300 ms). Prometheus 1 m rate windows add ~20-30 s to every number.
+- Raw rows: results/runs.jsonl. Reproduce: harness/run.py then harness/report.py.
+
+# Eval round 2 (agent v3.1, qwen3:4b CPU, 7 incidents x 5 repeats)
+
+| Fixer | Runs | Fix success | Mean MTTR |
+|---|---|---|---|
+| baseline (oracle) | 35 | 100% | 36 s |
+| agent v3.1 | 35 | 100% (35/35) | 168 s |
+| (round 1) agent v3 | 35 | 89% (31/35) | 163 s |
+
+Per incident, agent v3.1 mean MTTR vs oracle: bad-config 170 vs 25 s, bad-image 165 vs 23, chaos-pod-failure 246 vs 105, chaos-pod-kill 96 vs 25, oom-low-limit 171 vs 23, scaled-to-zero 139 vs 24, slow-latency 190 vs 27 (p90 309 s: one slow run).
+
+Notes
+- v3.1 fixes (same-image-skip rollback, OOMKilled hint) took bad-image and oom-low-limit from 80%/60% to 100%. Accuracy is now saturated, so the remaining gap is latency (~132 s over oracle: 40 s settle + CPU LLM inference + verification).
+- Rows: results/runs.jsonl (round 1 archived in runs-round1.jsonl).
+
+# Eval round 3 (agent v3.1 + AUTOSRE_SETTLE=15, keep_alive 30m; 7 incidents x 3 repeats)
+
+| Incident | R2 fixed | R2 MTTR | R3 fixed | R3 MTTR |
+|---|---|---|---|---|
+| bad-config-errors | 5/5 | 170 s | 3/3 | 142 s |
+| bad-image | 5/5 | 165 s | 3/3 | 129 s |
+| chaos-pod-failure | 5/5 | 246 s | 3/3 | 214 s |
+| chaos-pod-kill | 5/5 | 96 s | 3/3 | 75 s |
+| oom-low-limit | 5/5 | 171 s | 3/3 | 141 s |
+| scaled-to-zero | 5/5 | 139 s | 3/3 | 80 s |
+| slow-latency | 5/5 | 190 s | **1/3** | 124 s |
+| ALL | 35/35 (100%) | 168 s | 19/21 (90%) | 130 s |
+
+- MTTR fell about 23% (168 -> 130 s) with the settle window cut from 40 s to 15 s.
+- Both slow-latency failures ran right after bad-config-errors. The previous incident's 500s were still in the 1-2 min log/metric windows, so the model saw stale errors and set ERROR_RATE (no-op) instead of LATENCY_MS. This is a harness artefact (back-to-back incidents), not a short-settle model weakness; a real on-call would not see another incident's residue.
+- Fix applied to the harness: optional AUTOSRE_CLEAR pause after reset (before injection, so MTTR is unaffected). Round 4 (slow-latency x3, SETTLE=15, CLEAR=90) tests this.
+
+## Round 4 (slow-latency x3, SETTLE=15, CLEAR=90)
+3/3 fixed, MTTR 115 / 117 / 128 s (mean 120 s; round 2 was 190 s). Draining the previous incident's residue before injection fixes the round 3 slow-latency failures. Round 5 (full 7x3, same config) confirms.
+
+# Eval round 5 (agent v3.1, SETTLE=15, CLEAR=90; 7 incidents x 3 repeats)
+
+| Incident | R2 fixed | R2 MTTR | R5 fixed | R5 MTTR |
+|---|---|---|---|---|
+| bad-config-errors | 5/5 | 170 s | 3/3 | 129 s |
+| bad-image | 5/5 | 165 s | **1/3** | 121 s |
+| chaos-pod-failure | 5/5 | 246 s | 3/3 | 212 s |
+| chaos-pod-kill | 5/5 | 96 s | 3/3 | 61 s |
+| oom-low-limit | 5/5 | 171 s | 3/3 | 135 s |
+| scaled-to-zero | 5/5 | 139 s | 3/3 | 89 s |
+| slow-latency | 5/5 | 190 s | 3/3 | 115 s |
+| ALL | 35/35 (100%) | 168 s | 19/21 (90%) | 124 s |
+
+- Mean MTTR 168 -> 124 s (-26%). The CLEAR=90 pause fixed slow-latency (3/3).
+- bad-image failed 2/3: with the shorter settle the pod is seen as `ErrImageNeverPull`/Pending, a state the prompt rule did not name, so the model restarted instead of rolling back. Fixed in v3.2 (image-pull symptom flag + prompt rule), tested in round 6.
+
+## Round 6 (agent v3.2, bad-image x5, SETTLE=15, CLEAR=90)
+5/5 fixed, MTTR 131 / 119 / 118 / 119 / 119 s (mean 121 s; round 2: 165 s). All five took the rollback on attempt 1 via the new IMAGE PULL FAILURE flag.
+
+# Round 7 (HEADLINE): agent v3.2, AUTOSRE_SETTLE=15, AUTOSRE_CLEAR=90, 7 incidents x 5 repeats (35 runs)
+
+| Incident | Oracle | R2 fixed | R2 mean | R7 fixed | R7 mean | R7 median | R7 p90 |
+|---|---|---|---|---|---|---|---|
+| bad-config-errors | 25 s | 5/5 | 170 s | 5/5 | 121 s | 118 s | 132 s |
+| bad-image | 23 s | 5/5 | 165 s | 5/5 | 127 s | 122 s | 136 s |
+| chaos-pod-failure | 105 s | 5/5 | 246 s | 5/5 | 277 s | 222 s | 546 s |
+| chaos-pod-kill | 25 s | 5/5 | 96 s | 5/5 | 67 s | 71 s | 75 s |
+| oom-low-limit | 23 s | 5/5 | 171 s | 5/5 | 137 s | 132 s | 150 s |
+| scaled-to-zero | 24 s | 5/5 | 139 s | 5/5 | 85 s | 66 s | 122 s |
+| slow-latency | 27 s | 5/5 | 190 s | 5/5 | 126 s | 133 s | 141 s |
+| ALL | 36 s | 35/35 | 168 s | **35/35 (100%)** | **134 s** | 122 s | 197 s |
+
+- 100% fixed, mean MTTR 168 -> 134 s (-20%) vs round 2; median 122 s. The oracle stays at 36 s (3.7x faster; it needs no LLM or settle window).
+- Caveat, chaos-pod-failure: PodChaos pod-failure swaps the pod image for a bogus one, so the v3.2 IMAGE PULL FAILURE flag fires. In 4/5 runs the agent chose `rollback_deployment cart` (recovered in ~200-220 s, but the intended fix is `restart cart`; rollback worked because the chaos only patches the live pod). 1/5 took the restart route on `web` twice (546 s). So the 5/5 here is partly "right result, wrong reason"; the flag should check the deployment's own spec image vs a pod's, or exclude chaos-managed pods.
+- Round 7 mean for chaos-pod-failure (277 s) is worse than round 2 (246 s) for this reason and one 546 s outlier.
+- Config for reproduction: `AUTOSRE_SETTLE=15 AUTOSRE_CLEAR=90 python harness/run.py --fixer agent --repeat 5` (KUBECONFIG set). Rows 121-155 of results/runs.jsonl.
