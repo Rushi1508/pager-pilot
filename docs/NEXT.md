@@ -30,3 +30,5 @@ User-only: upload results/finetune.jsonl to Kaggle and run scripts/finetune_kagg
 
 ## Open decisions for the user
 - None blocking. Optional: should round 2 be the headline result, or also run a round with a tiny fine-tuned model?
+
+## 2026-12-21: v3.3 DONE and verified (see DECISIONS.md). Repo: https://github.com/Rushi1508/pager-pilot (public). Next autonomous item: smaller prompt to cut LLM time.

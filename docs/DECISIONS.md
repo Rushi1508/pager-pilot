@@ -39,3 +39,6 @@
 
 ## 2026-12-21 v3.3
 Image-pull flag in tools.symptoms() now skips pods whose container image differs from the deployment spec image (chaos pod-failure swaps the image; real bad rollouts change the spec). Pending verification: chaos-pod-failure x5 + bad-image x5.
+
+## 2026-12-21 v3.3 verified
+chaos-pod-failure x5: 5/5 fixed, MTTR 209-267 s (mean ~233 s); agent now often picks restart instead of the wrong rollback. bad-image x5: 5/5 fixed via rollback, mean 149 s (no regression). Rows 156-165 of results/runs.jsonl. Round-7 chaos-pod-failure for comparison: r7 chaos-pod-failure mean 277 5. No user decision needed.
