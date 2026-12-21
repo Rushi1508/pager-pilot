@@ -32,3 +32,5 @@ User-only: upload results/finetune.jsonl to Kaggle and run scripts/finetune_kagg
 - None blocking. Optional: should round 2 be the headline result, or also run a round with a tiny fine-tuned model?
 
 ## 2026-12-21: v3.3 DONE and verified (see DECISIONS.md). Repo: https://github.com/Rushi1508/pager-pilot (public). Next autonomous item: smaller prompt to cut LLM time.
+
+## 2026-12-21 evening: v3.4 smaller prompt tried and reverted (DECISIONS.md). Nothing in flight. Remaining ideas: Grafana MTTR dashboard (no decision needed), Temporal-wired harness. User-only: Kaggle fine-tune.

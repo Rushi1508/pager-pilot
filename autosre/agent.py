@@ -44,8 +44,9 @@ def gather(s: S) -> S:
     cm = tools.deployment_config("web").split("configmap=")[-1]
     ev = "\n".join(["# SYMPTOMS (rule-based, trust these)", tools.symptoms(), "# deployments", tools.deployment_summary(), "# pods", tools.pod_status(), "# recent warning events", tools.recent_events(8),
                     "# service metrics", tools.service_overview(), "# error logs", tools.error_logs(minutes=2), "# configmap", cm])
+    ev = ev[:6000]   # previous attempts are appended after the cap so they are never cut
     if s["log"]: ev += "\n# previous attempts (did not fully fix it)\n" + "\n".join(s["log"])
-    return {**s, "evidence": ev[:6000]}
+    return {**s, "evidence": ev}
 
 def diagnose(s: S) -> S:
     llm = ChatOllama(model=MODEL, temperature=0, format=SCHEMA, reasoning=False, num_ctx=4096, keep_alive=KEEP_ALIVE)

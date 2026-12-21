@@ -42,3 +42,9 @@ Image-pull flag in tools.symptoms() now skips pods whose container image differs
 
 ## 2026-12-21 v3.3 verified
 chaos-pod-failure x5: 5/5 fixed, MTTR 209-267 s (mean ~233 s); agent now often picks restart instead of the wrong rollback. bad-image x5: 5/5 fixed via rollback, mean 149 s (no regression). Rows 156-165 of results/runs.jsonl. Round-7 chaos-pod-failure for comparison: r7 chaos-pod-failure mean 277 5. No user decision needed.
+
+## 2026-12-21 v3.4 (smaller prompt)
+agent.gather(): evidence cap 6000 -> 3500 chars, error logs capped at 1200, configmap moved before metrics/logs so truncation drops logs first, previous-attempt log appended AFTER the cap (before, it was at the end and could be cut). Eval: 1 run per incident (7 runs), compare MTTR/LLM time vs round 7. Keep only if still 7/7 fixed.
+
+## 2026-12-21 v3.4 result: REVERTED
+Smaller prompt (3500/1200 caps): 7/7 fixed but mean MTTR 160 s (151,184,193,142,120,117,213) vs round 7 ~134 s; no speedup (1 run each, noisy). Reverted caps to 6000 / full logs; kept only the fix that appends previous-attempt log after the cap. Prompt size is not the bottleneck; remaining latency is LLM generation + settle/verify. Real lever left: the fine-tune (user-only, Kaggle) or a smaller model. No decision needed.
