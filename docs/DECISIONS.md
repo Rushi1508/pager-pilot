@@ -48,3 +48,9 @@ agent.gather(): evidence cap 6000 -> 3500 chars, error logs capped at 1200, conf
 
 ## 2026-12-21 v3.4 result: REVERTED
 Smaller prompt (3500/1200 caps): 7/7 fixed but mean MTTR 160 s (151,184,193,142,120,117,213) vs round 7 ~134 s; no speedup (1 run each, noisy). Reverted caps to 6000 / full logs; kept only the fix that appends previous-attempt log after the cap. Prompt size is not the bottleneck; remaining latency is LLM generation + settle/verify. Real lever left: the fine-tune (user-only, Kaggle) or a smaller model. No decision needed.
+
+## 2026-12-21 fine-tuned model eval
+Kaggle LoRA (Qwen3-1.7B, 44 rows, 3 epochs, val loss 2.03->1.37) merged + GGUF q8_0 -> ollama model autosre-sre (results/Modelfile, uses qwen3:4b template). Eval 1 run/incident with AUTOSRE_MODEL=autosre-sre; rows 173+ of results/runs.jsonl.
+
+## 2026-12-21 fine-tune v1 result + v2
+v1 (1.7B, full-sequence loss, ~15 steps) collapsed to set_config ERROR_RATE=0: 5/7 fixed, failed oom-low-limit + scaled-to-zero. v2 script: Qwen3-4B base, completion-only loss, 8 epochs, enable_thinking=False prompt format, held-out accuracy check, Q4_K_M GGUF (smaller download). Also collecting +28 rows (collect_dataset.py --repeat 4, results/collect3.log); upload the final finetune.jsonl before training.

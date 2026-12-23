@@ -34,3 +34,10 @@ User-only: upload results/finetune.jsonl to Kaggle and run scripts/finetune_kagg
 ## 2026-12-21: v3.3 DONE and verified (see DECISIONS.md). Repo: https://github.com/Rushi1508/pager-pilot (public). Next autonomous item: smaller prompt to cut LLM time.
 
 ## 2026-12-21 evening: v3.4 smaller prompt tried and reverted (DECISIONS.md). Nothing in flight. Remaining ideas: Grafana MTTR dashboard (no decision needed), Temporal-wired harness. User-only: Kaggle fine-tune.
+
+## HANDOFF 2026-12-23 (read this first in the new session)
+- Repo: https://github.com/Rushi1508/pager-pilot (public). Headline stays round 7 (agent v3.3, qwen3:4b): 35/35, mean MTTR ~134 s. v3.3 verified; v3.4 smaller prompt reverted.
+- Fine-tune v1 (Qwen3-1.7B, ollama model `autosre-sre`, results/autosre-sre.gguf): 5/7, collapsed to set_config ERROR_RATE=0 (failed oom-low-limit, scaled-to-zero). Logged in DECISIONS.md.
+- Fine-tune v2 READY: scripts/finetune_kaggle.py rewritten (4B base, completion-only loss, 8 epochs, held-out accuracy printout, Q4_K_M GGUF). Dataset now 72 rows in results/finetune.jsonl (collection done).
+- NEXT (user + me): 1) user uploads results/finetune.jsonl as NEW VERSION of Kaggle dataset `autosre-finetune` (notebook path /kaggle/input/datasets/rushiparikh1508/autosre-finetune/); 2) Kaggle notebook GPU T4 x2, Internet On; run CELL 1, CELL 2 of the script; read HELD-OUT ACTION ACCURACY; 3) only if good, run CELL 3, download autosre-sre.gguf (browser download is flaky; retry later or use Quick Save -> Output tab); 4) `ollama create autosre-sre -f results/Modelfile` (Modelfile FROM line points at results/autosre-sre.gguf), then eval: AUTOSRE_MODEL=autosre-sre AUTOSRE_SETTLE=15 AUTOSRE_CLEAR=90 python harness/run.py --fixer agent --repeat 1 (cluster needs KUBECONFIG set; ollama serve running).
+- Other no-decision items: Grafana MTTR dashboard, Temporal-wired harness. Nothing is running now. Uncommitted: none after this push.
