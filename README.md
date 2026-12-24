@@ -2,15 +2,16 @@
 
 LangGraph on-call agent for Kubernetes: diagnoses, fixes and verifies injected failures on a local k3d cluster.
 The Python package and local cluster are named `autosre`, the project's original name.
-$0 budget, 16 GB RAM, CPU-only: tools (PromQL, kubectl, Loki) do the heavy lifting; a 4B model (`qwen3:4b` via Ollama) reasons over short pre-digested summaries.
+$0 budget, 16 GB RAM, CPU-only: tools (PromQL, kubectl, Loki) do the heavy lifting; a small model (a fine-tuned Qwen3-1.7B, or base `qwen3:4b`, via Ollama) reasons over short pre-digested summaries.
 
 ## Results
-Demo shop app on a local k3d cluster (not production), 7 incident types x 5 runs each, agent v3.2 + `qwen3:4b` on CPU ([full tables](docs/RESULTS.md), round 7):
-- 35 of 35 runs back to healthy; mean MTTR 134 s, median 122 s.
+Demo shop app on a local k3d cluster (not production), 7 incident types x 5 runs each, CPU only ([full tables](docs/RESULTS.md)):
+- Headline (round 9): agent v3.3 + a LoRA fine-tuned Qwen3-1.7B (`autosre-sre-1b`): 35 of 35 runs back to healthy, all on the first attempt; mean MTTR 112 s, median 118 s.
+- Base model for comparison (round 7, agent v3.2 + `qwen3:4b`): 35 of 35, mean MTTR 134 s, median 122 s. The fine-tune is about 16% faster.
 - Scripted reference fix (already knows the answer): 36 s mean.
-- First eval round for comparison: 31 of 35 fixed, 163 s mean.
+- First eval round: 31 of 35 fixed, 163 s mean.
 - In the `chaos-pod-kill` incident the correct action is to do nothing, because the pod self-heals.
-- Caveat: on `chaos-pod-failure` the image-pull flag misfired (right result, wrong reason); see docs/RESULTS.md.
+- Caveats: the fine-tune data comes from these same 7 incidents, so this is not evidence of generalisation. Round 7 ran agent v3.2 and round 9 ran v3.3, so part of the gap on `chaos-pod-failure` is the code fix, not the model.
 
 ## Layout
 - `app/`, `k8s/`  demo shop (web -> cart -> payments + loadgen), Prometheus/Grafana/Loki Helm values

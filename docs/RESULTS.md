@@ -84,3 +84,21 @@ Notes
 - Caveat, chaos-pod-failure: PodChaos pod-failure swaps the pod image for a bogus one, so the v3.2 IMAGE PULL FAILURE flag fires. In 4/5 runs the agent chose `rollback_deployment cart` (recovered in ~200-220 s, but the intended fix is `restart cart`; rollback worked because the chaos only patches the live pod). 1/5 took the restart route on `web` twice (546 s). So the 5/5 here is partly "right result, wrong reason"; the flag should check the deployment's own spec image vs a pod's, or exclude chaos-managed pods.
 - Round 7 mean for chaos-pod-failure (277 s) is worse than round 2 (246 s) for this reason and one 546 s outlier.
 - Config for reproduction: `AUTOSRE_SETTLE=15 AUTOSRE_CLEAR=90 python harness/run.py --fixer agent --repeat 5` (KUBECONFIG set). Rows 121-155 of results/runs.jsonl.
+
+# Round 9: fine-tuned Qwen3-1.7B (`autosre-sre-1b`), agent v3.3, SETTLE=15, CLEAR=90, 7 incidents x 5 repeats (35 runs)
+
+| Incident | R7 base 4B mean | R9 1.7B fixed | R9 1.7B mean | R9 values (s) |
+|---|---|---|---|---|
+| bad-config-errors | 121 s | 5/5 | 114 s | 125 123 106 118 100 |
+| bad-image | 127 s | 5/5 | 119 s | 123 123 117 118 112 |
+| chaos-pod-failure | 277 s | 5/5 | 199 s | 195 196 210 197 196 |
+| chaos-pod-kill | 67 s | 5/5 | 56 s | 63 55 50 54 56 |
+| oom-low-limit | 137 s | 5/5 | 126 s | 127 131 120 118 132 |
+| scaled-to-zero | 85 s | 5/5 | 56 s | 60 61 58 51 52 |
+| slow-latency | 126 s | 5/5 | 113 s | 116 120 107 121 102 |
+| ALL | 134 s | **35/35 (100%)** | **112 s** | median 118 s, max 210 s |
+
+- 35/35 fixed, every run on attempt 1. Mean MTTR 134 -> 112 s (-16%). Every incident is faster than round 7.
+- The 1857 s outlier from the earlier n=2 eval did not recur (chaos-pod-failure x5 run first: 189-210 s, mean 196 s), so it was almost certainly laptop sleep (not directly verified).
+- Caveats: round 7 used agent v3.2, round 9 uses v3.3 (the chaos-pod-failure gap is partly the v3.3 fix, not only the model). The fine-tune data comes from these same 7 incidents (in-distribution), so this says nothing about generalisation. Excluding chaos-pod-failure the gain is smaller (about 10%) and the run-to-run spread is tight.
+- Rows 206-240 of results/runs.jsonl (rows 201-205 = the chaos-pod-failure x5 pre-check). Config: `AUTOSRE_MODEL=autosre-sre-1b AUTOSRE_SETTLE=15 AUTOSRE_CLEAR=90 python harness/run.py --fixer agent --repeat 5`.

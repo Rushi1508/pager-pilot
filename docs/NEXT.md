@@ -59,3 +59,6 @@ Fine-tune 1.7B (Qwen3-1.7B, 72 rows, completion-only loss): held-out 11/11; GGUF
 - Caveats to keep honest: n=2 per incident so far; fine-tune data comes from the same 7 incidents (no generalisation claim); runs.jsonl has no round tags (identify rows by position: 180-186 = 4B v2, 187-200 = 1.7B).
 - Other no-decision items: Temporal-wired harness.
 - Kaggle: check no Interactive Session is running (GPU quota).
+
+## 2026-12-24 14:10: round 9 DONE (see RESULTS.md / DECISIONS.md)
+1.7B fine-tune, 35/35 fixed, mean 112 s vs 134 s base. Uncommitted: docs only (RESULTS, DECISIONS, NEXT). Pending your call: update README Results to make the 1.7B the headline, then commit/push. Cluster, Ollama still running; laptop AC sleep was disabled via powercfg (re-enable later: `powercfg /change standby-timeout-ac 30`). Nothing in flight.
