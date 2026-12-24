@@ -1,7 +1,16 @@
-# AutoSRE
+# PagerPilot
 
-Multi-agent on-call system for Kubernetes: detects, diagnoses and fixes injected failures on a local k3d cluster.
+LangGraph on-call agent for Kubernetes: diagnoses, fixes and verifies injected failures on a local k3d cluster.
+The Python package and local cluster are named `autosre`, the project's original name.
 $0 budget, 16 GB RAM, CPU-only: tools (PromQL, kubectl, Loki) do the heavy lifting; a 4B model (`qwen3:4b` via Ollama) reasons over short pre-digested summaries.
+
+## Results
+Demo shop app on a local k3d cluster (not production), 7 incident types x 5 runs each, agent v3.2 + `qwen3:4b` on CPU ([full tables](docs/RESULTS.md), round 7):
+- 35 of 35 runs back to healthy; mean MTTR 134 s, median 122 s.
+- Scripted reference fix (already knows the answer): 36 s mean.
+- First eval round for comparison: 31 of 35 fixed, 163 s mean.
+- In the `chaos-pod-kill` incident the correct action is to do nothing, because the pod self-heals.
+- Caveat: on `chaos-pod-failure` the image-pull flag misfired (right result, wrong reason); see docs/RESULTS.md.
 
 ## Layout
 - `app/`, `k8s/`  demo shop (web -> cart -> payments + loadgen), Prometheus/Grafana/Loki Helm values

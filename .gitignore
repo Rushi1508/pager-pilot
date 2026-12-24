@@ -7,3 +7,7 @@ __pycache__/
 *.err
 scratch-*
 *.gguf
+
+# local run logs and downloaded Kaggle output
+results/*.log
+results/kaggle-out/
