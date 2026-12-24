@@ -66,3 +66,6 @@ Conclusion: the smaller fine-tuned model keeps 100% fix rate (this n=14) and cut
 
 ## 2026-12-24 round 9: 1.7B fine-tune full 7x5
 35/35 fixed, all on attempt 1, mean MTTR 112 s (median 118 s) vs round 7 base 134 s (-16%); chaos-pod-failure x5 pre-check 5/5, 189-210 s, so the 1857 s outlier was most likely laptop sleep. Details and caveats (v3.2 vs v3.3 code, in-distribution data) in RESULTS.md. Rows 201-205 pre-check, 206-240 round. Headline candidate: 1.7B fine-tune; round 7 stays as the base-model row. README not yet updated; nothing pushed.
+
+## 2026-12-24 Temporal-wired harness + Grafana refresh (autonomous, user AFK)
+Added `--fixer temporal` to harness/run.py: after detection it starts the `IncidentResponse` workflow (agent activity + n8n notify) and the harness measures recovery as before. Round 10: 7/7 fixed, mean 124 s (1.7B model, n=1), see RESULTS.md. Grafana dashboard refreshed with round 9 data. Decision: did NOT start the generalisation experiment (needs new incident types, new training data and a Kaggle run that only the user can do); left as a NEXT item. Did not push (user AFK); local commit only.

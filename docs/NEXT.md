@@ -62,3 +62,7 @@ Fine-tune 1.7B (Qwen3-1.7B, 72 rows, completion-only loss): held-out 11/11; GGUF
 
 ## 2026-12-24 14:10: round 9 DONE (see RESULTS.md / DECISIONS.md)
 1.7B fine-tune, 35/35 fixed, mean 112 s vs 134 s base. Uncommitted: docs only (RESULTS, DECISIONS, NEXT). Pending your call: update README Results to make the 1.7B the headline, then commit/push. Cluster, Ollama still running; laptop AC sleep was disabled via powercfg (re-enable later: `powercfg /change standby-timeout-ac 30`). Nothing in flight.
+
+## 2026-12-24 ~14:45: extras DONE (local commit, NOT pushed)
+Grafana refreshed; `--fixer temporal` works (round 10, 7/7, 124 s). Everything stopped at the end: Temporal server + worker, n8n, Grafana port-forward, k3d cluster, Ollama; AC sleep restored to 30 min. To resume: see the "Bring back" steps in the 2026-12-23 HANDOFF; for the Temporal path also `docker start autosre-n8n`, `temporal server start-dev --headless --db-filename D:\AutoSRE\results\temporal.db`, and the worker with AUTOSRE_MODEL=autosre-sre-1b AUTOSRE_SETTLE=15 set.
+Remaining (user): `git push` the local commit. Optional, bigger: generalisation test = add 2-3 NEW incident types to incidents/catalog.yaml, collect no training rows for them, and eval base vs fine-tune on them (needs no Kaggle if only evaluating the existing models).

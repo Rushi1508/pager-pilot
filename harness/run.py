@@ -1,5 +1,5 @@
 """Chaos harness: inject an incident, wait for health to break, run a fixer, wait for recovery, log MTTR.
-Usage: python harness/run.py --fixer baseline|none [--incident ID] [--repeat N]
+Usage: python harness/run.py --fixer baseline|agent|temporal|none [--incident ID] [--repeat N]
 Needs KUBECONFIG set (k3d kubeconfig write autosre)."""
 import argparse, json, shlex, subprocess, time, urllib.parse, pathlib, yaml
 
@@ -71,6 +71,15 @@ def run_one(inc, fixer, timeout=300):
     if t_det and fixer == "agent":
         import sys; sys.path.insert(0, str(ROOT)); from autosre import agent
         t_fix = time.time(); r = agent.respond(lambda: health()[0]); rec["fix_applied_s"] = t_fix - t_inj; rec["agent"] = r
+    if t_det and fixer == "temporal":   # durable path: Temporal workflow -> agent activity -> n8n notify (worker + server must be up)
+        import sys, asyncio, uuid; sys.path.insert(0, str(ROOT))
+        from temporalio.client import Client
+        from autosre.workflow import IncidentResponse
+        from autosre.activities import QUEUE
+        async def go():
+            c = await Client.connect("localhost:7233")
+            return await c.execute_workflow(IncidentResponse.run, args=[inc["id"], t_inj], id=f"run-{inc['id']}-{uuid.uuid4().hex[:6]}", task_queue=QUEUE)
+        t_fix = time.time(); rec["agent"] = asyncio.run(go()); rec["fix_applied_s"] = t_fix - t_inj
     if t_det and fixer == "baseline":
         t_fix = time.time(); sh(inc["fix_ref"]); rec["fix_applied_s"] = t_fix - t_inj
     t_ok = wait_for(stable(lambda: health()[0]), timeout, every=1) if t_det else t_inj

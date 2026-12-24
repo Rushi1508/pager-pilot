@@ -18,7 +18,7 @@ Demo shop app on a local k3d cluster (not production), 7 incident types x 5 runs
 - `incidents/catalog.yaml`  7 incidents (5 kubectl-injected, 2 Chaos Mesh PodChaos); `chaos/` experiment manifests
 - `autosre/tools.py`  read + allowlisted fix tools; `autosre/mcp_server.py` exposes them over MCP
 - `autosre/agent.py`  LangGraph: gather -> diagnose (LLM, JSON schema) -> fix -> verify (max 2 attempts)
-- `harness/run.py`  inject -> detect -> fix -> verify, logs MTTR to `results/runs.jsonl`; `harness/report.py` summarises
+- `harness/run.py`  inject -> detect -> fix -> verify (`--fixer baseline|agent|temporal`; `temporal` runs the agent as a Temporal workflow with an n8n notify), logs MTTR to `results/runs.jsonl`; `harness/report.py` summarises
 - `docs/`  DECISIONS.md, PROGRESS.md
 
 ## Quick start (Windows, Docker Desktop)

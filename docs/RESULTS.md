@@ -102,3 +102,22 @@ Notes
 - The 1857 s outlier from the earlier n=2 eval did not recur (chaos-pod-failure x5 run first: 189-210 s, mean 196 s), so it was almost certainly laptop sleep (not directly verified).
 - Caveats: round 7 used agent v3.2, round 9 uses v3.3 (the chaos-pod-failure gap is partly the v3.3 fix, not only the model). The fine-tune data comes from these same 7 incidents (in-distribution), so this says nothing about generalisation. Excluding chaos-pod-failure the gain is smaller (about 10%) and the run-to-run spread is tight.
 - Rows 206-240 of results/runs.jsonl (rows 201-205 = the chaos-pod-failure x5 pre-check). Config: `AUTOSRE_MODEL=autosre-sre-1b AUTOSRE_SETTLE=15 AUTOSRE_CLEAR=90 python harness/run.py --fixer agent --repeat 5`.
+
+# Round 10: Temporal-wired harness (`--fixer temporal`), 1.7B fine-tune, agent v3.3, SETTLE=15, CLEAR=90, 7 incidents x 1
+
+Each incident goes harness -> Temporal workflow `IncidentResponse` -> `respond` activity (the same agent) -> `notify` activity (n8n webhook).
+
+| Incident | Fixed | MTTR | Action |
+|---|---|---|---|
+| bad-config-errors | yes | 121 s | set_config |
+| slow-latency | yes | 121 s | set_config |
+| oom-low-limit | yes | 136 s | set_memory_limit |
+| bad-image | yes | 131 s | rollback_deployment |
+| scaled-to-zero | yes | 73 s | scale_deployment |
+| chaos-pod-kill | yes | 77 s | restart_deployment |
+| chaos-pod-failure | yes | 213 s | restart_deployment |
+| ALL | **7/7** | mean 124 s | all on attempt 1 |
+
+- The durable path matches the direct agent path (round 9: 112 s mean, 7/7). The extra ~12 s is within the n=1 noise and the extra activity/health-wait step; no claim of a difference.
+- Row 241 of results/runs.jsonl is an earlier smoke test (scaled-to-zero, 83 s); rows 242-248 are this round. Fixer name is `temporal`, so the Grafana dashboard (agent/baseline only) ignores them.
+- Requires `temporal server start-dev`, `python -m autosre.workflow` (with AUTOSRE_MODEL/SETTLE set in the worker's env, since the agent runs inside the worker) and the n8n container. Then `python harness/run.py --fixer temporal --repeat 1`.
